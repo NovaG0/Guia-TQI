@@ -52,17 +52,18 @@
   <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-md border-b border-slate-800">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center shrink-0 shadow-inner">
-          <i class="fa-solid fa-clipboard-check text-white text-base"></i>
-        </div>
+        <button type="button" id="btnModeToggle" title="Cambiar a Modo Fórmulas" aria-label="Cambiar a Modo Fórmulas" class="w-9 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 flex items-center justify-center shrink-0 shadow-inner transition-all">
+          <i id="modeToggleIcon" class="fa-solid fa-clipboard-check text-white text-base"></i>
+        </button>
         <div class="min-w-0">
           <h1 class="text-sm sm:text-base font-bold tracking-tight text-white truncate">Guía Técnica B2B</h1>
-          <p class="text-[10px] sm:text-xs text-slate-400 truncate hidden sm:block">Levantamiento Industrial en Planta y Campo</p>
+          <p id="headerSubtitle" class="text-[10px] sm:text-xs text-slate-400 truncate hidden sm:block">Levantamiento Industrial en Planta y Campo</p>
+          <p id="headerModeBadge" class="hidden text-[10px] font-bold uppercase tracking-wider text-amber-300">Modo Fórmulas</p>
         </div>
       </div>
 
       <!-- Buscador Escritorio -->
-      <div class="hidden md:flex flex-1 max-w-md mx-3">
+      <div id="searchDesktopWrap" class="hidden md:flex flex-1 max-w-md mx-3">
         <div class="relative w-full">
           <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
           <input type="text" id="searchInput" placeholder="Buscar parámetros (DQO, amoníaco, lodos, olores, pH)..." 
@@ -85,7 +86,7 @@
     </div>
 
     <!-- Buscador Móvil -->
-    <div class="px-3 pb-2 md:hidden">
+    <div id="searchMobileWrap" class="px-3 pb-2 md:hidden">
       <div class="relative w-full">
         <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
         <input type="text" id="searchInputMobile" placeholder="Buscar preguntas, parámetros o aplicaciones..." 
@@ -133,7 +134,7 @@
   </header>
 
   <!-- ==================== CONTENIDO PRINCIPAL ==================== -->
-  <main class="max-w-7xl mx-auto w-full px-3 sm:px-6 py-4 flex-1">
+  <main id="guideView" class="max-w-7xl mx-auto w-full px-3 sm:px-6 py-4 flex-1">
 
     <!-- Ficha Rápida del Cliente / Visita -->
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3 mb-4">
@@ -314,6 +315,98 @@
       </div>
     </div>
   </main>
+
+  <!-- ==================== MODO FÓRMULAS ==================== -->
+  <section id="formulasView" class="hidden max-w-7xl mx-auto w-full px-3 sm:px-6 py-4 flex-1">
+
+    <!-- Selector de apartado -->
+    <div class="mb-4">
+      <h2 class="text-xs sm:text-sm font-black tracking-wider uppercase text-slate-500 flex items-center gap-1.5 mb-2">
+        <i class="fa-solid fa-calculator text-amber-600"></i>
+        <span>Selecciona el apartado</span>
+      </h2>
+      <div id="formulaModulesGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
+        <button type="button" data-fmodule="ro" class="fmodule-card text-left p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 shadow-sm">
+          <i class="fa-solid fa-filter text-emerald-700 text-lg"></i>
+          <span class="block text-xs sm:text-sm font-bold text-slate-900 mt-1.5">Ósmosis Inversa</span>
+          <span class="block text-[10px] text-slate-500">¿Quedó limpio el sistema?</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Apartado: Ósmosis Inversa -->
+    <div id="fmodule-ro" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 text-white p-3 sm:p-5">
+        <h3 class="text-lg sm:text-2xl font-bold tracking-tight">Ósmosis Inversa · Evaluación de limpieza CIP</h3>
+        <p class="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">Normaliza flujo, paso de sales y ΔP para comparar el sistema contra su línea base, con la misma recuperación en las mediciones.</p>
+      </div>
+
+      <div class="p-3 sm:p-5 space-y-4">
+        <div class="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3 leading-relaxed">
+          <p><strong>Ref.</strong> = línea base con el sistema limpio (arranque o último dato bueno). <strong>Antes</strong> = justo antes del CIP. <strong>Después</strong> = después del CIP, con el equipo estabilizado.</p>
+          <p class="mt-1">Mínimo necesario: <strong>Ref.</strong> y <strong>Después</strong>. La columna <strong>Antes</strong> es opcional y sirve para ver cuánto recuperó el lavado.</p>
+        </div>
+
+        <!-- Tabla de entradas -->
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <div class="grid grid-cols-[1fr_repeat(3,minmax(0,4.6rem))] sm:grid-cols-[1fr_repeat(3,8rem)] gap-1 sm:gap-2 bg-slate-800 text-white text-[10px] sm:text-xs font-bold uppercase tracking-wide px-2 py-2">
+            <span>Dato</span><span class="text-center">Ref.</span><span class="text-center">Antes</span><span class="text-center">Después</span>
+          </div>
+          <div id="roInputsBody" class="divide-y divide-slate-100"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btnRoCalc" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-sm flex items-center gap-1.5 shadow-sm">
+            <i class="fa-solid fa-play text-xs"></i> Calcular
+          </button>
+          <button type="button" id="btnRoClear" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs flex items-center gap-1.5">
+            <i class="fa-solid fa-eraser text-xs"></i> Limpiar datos
+          </button>
+          <span class="text-[10px] text-slate-400">Los datos se guardan en este dispositivo.</span>
+        </div>
+
+        <!-- Resultados -->
+        <div id="roResults" class="hidden space-y-3">
+          <div id="roVerdict" class="rounded-xl p-3 sm:p-4 border-2"></div>
+          <div class="border border-slate-200 rounded-xl overflow-x-auto custom-scroll">
+            <table class="w-full text-[11px] sm:text-xs">
+              <thead class="bg-slate-100 text-slate-600 uppercase text-[10px] tracking-wide">
+                <tr><th class="text-left p-2">Resultado</th><th class="p-2 text-right">Ref.</th><th class="p-2 text-right">Antes</th><th class="p-2 text-right">Después</th></tr>
+              </thead>
+              <tbody id="roResultsBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+          <div id="roWarnings" class="space-y-1.5"></div>
+        </div>
+
+        <!-- Fórmulas usadas -->
+        <details class="border border-slate-200 rounded-xl bg-slate-50 p-3 text-[11px] sm:text-xs text-slate-700">
+          <summary class="font-bold text-slate-800 cursor-pointer select-none"><i class="fa-solid fa-square-root-variable text-amber-600 mr-1"></i> Fórmulas usadas</summary>
+          <div class="mt-2 space-y-1.5 font-mono leading-relaxed">
+            <p>Q<sub>alim</sub> = Q<sub>p</sub> + Q<sub>rech</sub> · Recuperación = Q<sub>p</sub> / Q<sub>alim</sub> × 100</p>
+            <p>ΔP = P<sub>alim</sub> − P<sub>rech</sub></p>
+            <p>TCF = e^[2640 × (1/298 − 1/(273 + T))]</p>
+            <p>C<sub>fc</sub> = (C<sub>alim</sub> + C<sub>rech</sub>)/2 · si no hay C<sub>rech</sub>: C<sub>alim</sub> × ln(1/(1−R))/R</p>
+            <p>π (bar) ≈ Cond × 0,65 × 0,000689 (TDS ≈ 0,65 × µS/cm; 1 psi por cada 100 mg/L)</p>
+            <p>NDP = P<sub>alim</sub> − ΔP/2 − P<sub>perm</sub> − (π<sub>fc</sub> − π<sub>perm</sub>)</p>
+            <p>Q<sub>n</sub> = Q<sub>p</sub> × (NDP<sub>ref</sub>/NDP<sub>act</sub>) × (TCF<sub>ref</sub>/TCF<sub>act</sub>)</p>
+            <p>%SP = C<sub>perm</sub>/C<sub>fc</sub> × 100 · %SP<sub>n</sub> = %SP × (NDP<sub>act</sub>/NDP<sub>ref</sub>) · %R = 100 − %SP</p>
+            <p>ΔP<sub>n</sub> = ΔP × (Q<sub>prom,ref</sub>/Q<sub>prom,act</sub>)^1,5 · Q<sub>prom</sub> = (Q<sub>alim</sub> + Q<sub>rech</sub>)/2</p>
+            <p>Recuperación del CIP = (Q<sub>n,desp</sub> − Q<sub>n,antes</sub>)/(Q<sub>p,ref</sub> − Q<sub>n,antes</sub>) × 100</p>
+          </div>
+          <div class="mt-3 font-sans">
+            <p class="font-bold text-slate-800">Criterio de "limpio" (contra la referencia):</p>
+            <ul class="list-disc pl-5 mt-1 space-y-0.5">
+              <li>Flujo normalizado ≥ 90 % de la referencia.</li>
+              <li>ΔP normalizado no más de 15 % por encima de la referencia.</li>
+              <li>Paso de sales normalizado no más de 10 % por encima de la referencia (relativo).</li>
+            </ul>
+            <p class="mt-1 text-slate-500">Son criterios generales de la industria; prevalecen los del fabricante de la membrana o los acordados con el cliente.</p>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
 
   <!-- ==================== MODALES PERSONALIZADOS ==================== -->
 
@@ -3537,6 +3630,248 @@ function escapeHtml(str) {
     }
 
     window.addEventListener("DOMContentLoaded", initApp);
+  </script>
+
+  <!-- ==================== MODO FÓRMULAS: LÓGICA ==================== -->
+  <script>
+  (function () {
+    const MODE_KEY = "tqi_app_mode";
+    const RO_KEY = "tqi_formulas_ro_v1";
+    const COLS = ["ref", "antes", "desp"];
+    const RO_FIELDS = [
+      { id: "qp", label: "Caudal permeado", unit: "m³/h", req: true },
+      { id: "qc", label: "Caudal rechazo", unit: "m³/h", req: true },
+      { id: "pf", label: "Presión alimentación", unit: "bar", req: true },
+      { id: "pc", label: "Presión rechazo", unit: "bar", req: true },
+      { id: "pp", label: "Presión permeado", unit: "bar", req: false, hint: "vacío = 0" },
+      { id: "t",  label: "Temperatura", unit: "°C", req: true },
+      { id: "cf", label: "Cond. alimentación", unit: "µS/cm", req: true },
+      { id: "cc", label: "Cond. rechazo", unit: "µS/cm", req: false, hint: "opcional" },
+      { id: "cp", label: "Cond. permeado", unit: "µS/cm", req: true }
+    ];
+
+    function $(id) { return document.getElementById(id); }
+    function store(key, val) { try { localStorage.setItem(key, val); } catch (e) {} }
+    function load(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+
+    // ---------- Cambio de modo ----------
+    function setMode(mode) {
+      const formulas = mode === "formulas";
+      $("guideView").classList.toggle("hidden", formulas);
+      $("formulasView").classList.toggle("hidden", !formulas);
+      $("searchDesktopWrap").classList.toggle("md:flex", !formulas);
+      $("searchMobileWrap").classList.toggle("hidden", formulas);
+      $("headerSubtitle").classList.toggle("sm:block", !formulas);
+      $("headerModeBadge").classList.toggle("hidden", !formulas);
+      const btn = $("btnModeToggle");
+      btn.classList.toggle("bg-emerald-600", !formulas);
+      btn.classList.toggle("hover:bg-emerald-500", !formulas);
+      btn.classList.toggle("bg-amber-500", formulas);
+      btn.classList.toggle("hover:bg-amber-400", formulas);
+      $("modeToggleIcon").className = "fa-solid " + (formulas ? "fa-calculator" : "fa-clipboard-check") + " text-white text-base";
+      const t = formulas ? "Volver a la Guía" : "Cambiar a Modo Fórmulas";
+      btn.title = t; btn.setAttribute("aria-label", t);
+      store(MODE_KEY, mode);
+      window.scrollTo(0, 0);
+    }
+
+    // ---------- Tabla de entradas ----------
+    function buildInputs() {
+      const saved = (() => { try { return JSON.parse(load(RO_KEY) || "{}"); } catch (e) { return {}; } })();
+      $("roInputsBody").innerHTML = RO_FIELDS.map(f => `
+        <div class="grid grid-cols-[1fr_repeat(3,minmax(0,4.6rem))] sm:grid-cols-[1fr_repeat(3,8rem)] gap-1 sm:gap-2 items-center px-2 py-1.5">
+          <label class="text-[11px] sm:text-xs text-slate-700 leading-tight min-w-0">
+            <span class="font-semibold">${f.label}</span>
+            <span class="block text-[10px] text-slate-400">${f.unit}${f.hint ? " · " + f.hint : ""}</span>
+          </label>
+          ${COLS.map(c => `<input type="text" inputmode="decimal" autocomplete="off" data-ro="${c}-${f.id}"
+            value="${saved[c + "-" + f.id] != null ? String(saved[c + "-" + f.id]).replace(/"/g, "") : ""}"
+            class="w-full min-w-0 text-center text-xs p-1.5 rounded-lg border border-slate-300 focus:outline-none focus:border-emerald-500 ${c === "desp" ? "bg-emerald-50/50" : ""}">`).join("")}
+        </div>`).join("");
+      $("roInputsBody").addEventListener("input", () => {
+        const data = {};
+        document.querySelectorAll("[data-ro]").forEach(i => { if (i.value.trim() !== "") data[i.dataset.ro] = i.value.trim(); });
+        store(RO_KEY, JSON.stringify(data));
+      });
+    }
+
+    function num(v) {
+      if (v == null) return null;
+      const s = String(v).trim().replace(/\s/g, "").replace(",", ".");
+      if (s === "") return null;
+      const n = Number(s);
+      return isFinite(n) ? n : NaN;
+    }
+
+    function readCol(c) {
+      const d = {}; let any = false; const missing = []; const bad = [];
+      RO_FIELDS.forEach(f => {
+        const v = num(document.querySelector(`[data-ro="${c}-${f.id}"]`).value);
+        if (v !== null) any = true;
+        if (Number.isNaN(v)) bad.push(f.label);
+        d[f.id] = v;
+        if (f.req && (v === null)) missing.push(f.label);
+      });
+      if (d.pp === null) d.pp = 0;
+      return { d, any, missing, bad };
+    }
+
+    // ---------- Cálculos ----------
+    const PI_PER_US = 0.65 * 0.000689; // bar por µS/cm (TDS ≈ 0,65·Cond; 1 psi / 100 mg/L)
+
+    function base(d) {
+      const qf = d.qp + d.qc;
+      const R = d.qp / qf;
+      const dp = d.pf - d.pc;
+      const tcf = Math.exp(2640 * (1 / 298 - 1 / (273 + d.t)));
+      const cfc = (d.cc !== null && d.cc > 0) ? (d.cf + d.cc) / 2 : d.cf * Math.log(1 / (1 - R)) / R;
+      const ndp = d.pf - dp / 2 - d.pp - (cfc - d.cp) * PI_PER_US;
+      const sp = d.cp / cfc * 100;
+      const qavg = (qf + d.qc) / 2;
+      return { qf, R: R * 100, dp, tcf, cfc, ndp, sp, qavg, qp: d.qp, t: d.t };
+    }
+
+    function normalize(b, ref) {
+      if (!ref) return null;
+      return {
+        qn: b.qp * (ref.ndp / b.ndp) * (ref.tcf / b.tcf),
+        spn: b.sp * (b.ndp / ref.ndp),
+        dpn: b.dp * Math.pow(ref.qavg / b.qavg, 1.5)
+      };
+    }
+
+    function fmt(v, dec = 2) {
+      if (v == null || !isFinite(v)) return "—";
+      return v.toLocaleString("es-CO", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+    function signed(v, dec = 1) { return (v == null || !isFinite(v)) ? "—" : (v > 0 ? "+" : "") + fmt(v, dec) + " %"; }
+
+    function calc() {
+      const cols = {}; const errors = [];
+      COLS.forEach(c => {
+        const r = readCol(c);
+        const name = { ref: "Ref.", antes: "Antes", desp: "Después" }[c];
+        if (!r.any) return;
+        if (r.bad.length) { errors.push(`${name}: valor no numérico en ${r.bad.join(", ")}.`); return; }
+        if (r.missing.length) { errors.push(`${name}: falta ${r.missing.join(", ")}.`); return; }
+        if (r.d.qp <= 0 || r.d.qc <= 0 || r.d.cf <= 0) { errors.push(`${name}: los caudales y la conductividad de alimentación deben ser mayores que 0.`); return; }
+        cols[c] = base(r.d);
+      });
+
+      $("roResults").classList.remove("hidden");
+      const warnBox = $("roWarnings");
+      const warns = errors.map(e => ({ type: "err", t: e }));
+
+      if (!cols.desp && !cols.antes) {
+        $("roVerdict").className = "rounded-xl p-3 sm:p-4 border-2 border-slate-300 bg-slate-50";
+        $("roVerdict").innerHTML = `<p class="text-sm font-bold text-slate-700">Faltan datos</p><p class="text-xs text-slate-600 mt-0.5">Completa al menos la columna <strong>Después</strong> (y la <strong>Ref.</strong> para el veredicto).</p>`;
+        $("roResultsBody").innerHTML = "";
+        renderWarns(warnBox, warns);
+        return;
+      }
+
+      // Referencia: la Ref. si existe; si no, "Antes" sólo para comparar mejora.
+      const ref = cols.ref || null;
+      const norm = {};
+      COLS.forEach(c => { if (cols[c]) norm[c] = ref ? normalize(cols[c], ref) : null; });
+      if (ref) norm.ref = { qn: ref.qp, spn: ref.sp, dpn: ref.dp };
+
+      // Sin referencia, normaliza "Después" contra "Antes"
+      let altNorm = null;
+      if (!ref && cols.antes && cols.desp) altNorm = normalize(cols.desp, cols.antes);
+
+      COLS.forEach(c => {
+        const b = cols[c]; if (!b) return;
+        const name = { ref: "Ref.", antes: "Antes", desp: "Después" }[c];
+        if (b.ndp <= 0) warns.push({ type: "err", t: `${name}: la presión neta (NDP) da ≤ 0. Revisa presiones y conductividades.` });
+        if (b.t > 45) warns.push({ type: "warn", t: `${name}: temperatura de ${fmt(b.t, 1)} °C, por encima del rango típico de operación.` });
+      });
+      if (ref && cols.desp && Math.abs(cols.desp.R - ref.R) > 5)
+        warns.push({ type: "warn", t: `La recuperación de Después (${fmt(cols.desp.R, 1)} %) difiere más de 5 puntos de la Ref. (${fmt(ref.R, 1)} %). Ajusta la operación para que la comparación sea válida.` });
+
+      // Tabla de resultados
+      const pct = (c) => (ref && norm[c]) ? norm[c].qn / ref.qp * 100 : null;
+      const dSP = (c) => (ref && norm[c]) ? (norm[c].spn / ref.sp - 1) * 100 : null;
+      const dDP = (c) => (ref && norm[c]) ? (norm[c].dpn / ref.dp - 1) * 100 : null;
+      const cell = (c, fn) => cols[c] ? fn(c) : "—";
+      const rows = [
+        ["Caudal alimentación (m³/h)", c => fmt(cols[c].qf)],
+        ["Recuperación (%)", c => fmt(cols[c].R, 1)],
+        ["ΔP (bar)", c => fmt(cols[c].dp)],
+        ["TCF", c => fmt(cols[c].tcf, 3)],
+        ["Cond. prom. alim-rechazo (µS/cm)", c => fmt(cols[c].cfc, 0)],
+        ["NDP (bar)", c => fmt(cols[c].ndp)],
+        ["Rechazo de sales (%)", c => fmt(100 - cols[c].sp, 2)],
+        ["head", "Normalizado contra la Ref."],
+        ["Flujo normalizado (m³/h)", c => norm[c] ? fmt(norm[c].qn) : "—"],
+        ["Flujo normalizado vs Ref.", c => pct(c) == null ? "—" : fmt(pct(c), 1) + " %"],
+        ["Paso de sales normalizado (%)", c => norm[c] ? fmt(norm[c].spn, 2) : "—"],
+        ["Cambio paso de sales vs Ref.", c => signed(dSP(c))],
+        ["ΔP normalizado (bar)", c => norm[c] ? fmt(norm[c].dpn) : "—"],
+        ["Cambio ΔP vs Ref.", c => signed(dDP(c))]
+      ];
+      $("roResultsBody").innerHTML = rows.map(([label, fn]) => label === "head"
+        ? `<tr class="bg-slate-50"><td colspan="4" class="p-2 text-[10px] font-bold uppercase tracking-wide text-slate-500">${fn}</td></tr>`
+        : `<tr><td class="p-2 text-slate-700">${label}</td>${COLS.map(c => `<td class="p-2 text-right font-mono ${c === "desp" ? "font-bold text-slate-900" : "text-slate-600"}">${cell(c, fn)}</td>`).join("")}</tr>`
+      ).join("");
+
+      // Veredicto
+      const v = $("roVerdict");
+      if (ref && cols.desp) {
+        const f = pct("desp"), s = dSP("desp"), p = dDP("desp");
+        const checks = [
+          { ok: f >= 90, t: `Flujo normalizado ${fmt(f, 1)} % de la Ref. (meta ≥ 90 %)` },
+          { ok: p <= 15, t: `ΔP normalizado ${signed(p)} vs Ref. (meta ≤ +15 %)` },
+          { ok: s <= 10, t: `Paso de sales normalizado ${signed(s)} vs Ref. (meta ≤ +10 %)` }
+        ];
+        const allOk = checks.every(x => x.ok);
+        const bad = f < 80 || p > 30;
+        let extra = "";
+        if (cols.antes && norm.antes) {
+          const den = ref.qp - norm.antes.qn;
+          if (den > 0) extra = `<p class="text-xs mt-2 text-slate-700">El CIP recuperó <strong>${fmt((norm.desp.qn - norm.antes.qn) / den * 100, 0)} %</strong> del flujo perdido (Antes: ${fmt(pct("antes"), 1)} % → Después: ${fmt(f, 1)} %).</p>`;
+        }
+        const [cls, icon, title, msg] = allOk
+          ? ["border-emerald-500 bg-emerald-50", "fa-circle-check text-emerald-600", "Sistema limpio", "Cumple los tres criterios contra la línea base."]
+          : bad
+            ? ["border-rose-500 bg-rose-50", "fa-circle-xmark text-rose-600", "No quedó limpio", "Repite el ciclo químico que corresponda o evalúa perfil por tubo / autopsia de membrana."]
+            : ["border-amber-500 bg-amber-50", "fa-triangle-exclamation text-amber-600", "Limpieza parcial", "Mejoró, pero no cumple todos los criterios. Revisa el criterio que falla."];
+        v.className = "rounded-xl p-3 sm:p-4 border-2 " + cls;
+        v.innerHTML = `<p class="text-base font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid ${icon}"></i>${title}</p>
+          <p class="text-xs text-slate-600 mt-0.5">${msg}</p>
+          <ul class="mt-2 space-y-1 text-xs">${checks.map(x => `<li class="flex items-start gap-1.5"><i class="fa-solid ${x.ok ? "fa-check text-emerald-600" : "fa-xmark text-rose-600"} mt-0.5"></i><span>${x.t}</span></li>`).join("")}</ul>${extra}`;
+      } else if (altNorm) {
+        const gain = (altNorm.qn / cols.antes.qp - 1) * 100;
+        v.className = "rounded-xl p-3 sm:p-4 border-2 border-slate-300 bg-slate-50";
+        v.innerHTML = `<p class="text-base font-bold text-slate-800 flex items-center gap-2"><i class="fa-solid fa-circle-info text-blue-600"></i>Sin línea base: sólo mejora</p>
+          <p class="text-xs text-slate-600 mt-0.5">Para decir si quedó limpio hace falta la columna <strong>Ref.</strong>. Contra <strong>Antes</strong>, el flujo normalizado cambió <strong>${signed(gain)}</strong>, el paso de sales <strong>${signed((altNorm.spn / cols.antes.sp - 1) * 100)}</strong> y el ΔP <strong>${signed((altNorm.dpn / cols.antes.dp - 1) * 100)}</strong>.</p>
+          <p class="text-xs text-slate-600 mt-1">Consejo: guarda estos datos de Después como Ref. para los próximos seguimientos.</p>`;
+      } else {
+        v.className = "rounded-xl p-3 sm:p-4 border-2 border-slate-300 bg-slate-50";
+        v.innerHTML = `<p class="text-sm font-bold text-slate-700">Datos incompletos para el veredicto</p><p class="text-xs text-slate-600 mt-0.5">Completa <strong>Ref.</strong> y <strong>Después</strong>.</p>`;
+      }
+      renderWarns(warnBox, warns);
+      $("roResults").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function renderWarns(box, warns) {
+      box.innerHTML = warns.map(w => `<p class="text-[11px] sm:text-xs rounded-lg px-2.5 py-1.5 flex items-start gap-1.5 ${w.type === "err" ? "bg-rose-50 text-rose-800 border border-rose-200" : "bg-amber-50 text-amber-800 border border-amber-200"}"><i class="fa-solid ${w.type === "err" ? "fa-circle-exclamation" : "fa-triangle-exclamation"} mt-0.5"></i><span>${w.t}</span></p>`).join("");
+    }
+
+    function clearAll() {
+      document.querySelectorAll("[data-ro]").forEach(i => i.value = "");
+      store(RO_KEY, "{}");
+      $("roResults").classList.add("hidden");
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      buildInputs();
+      $("btnModeToggle").addEventListener("click", () => setMode($("formulasView").classList.contains("hidden") ? "formulas" : "guide"));
+      $("btnRoCalc").addEventListener("click", calc);
+      $("btnRoClear").addEventListener("click", clearAll);
+      if (load(MODE_KEY) === "formulas") setMode("formulas");
+    });
+  })();
   </script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-const CACHE_NAME = "tqi-guide-v2";
+const CACHE_NAME = "tqi-guide-v3";
 const PRECACHE = ["./", "./manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
