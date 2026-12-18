@@ -390,6 +390,8 @@
           <summary class="font-bold text-slate-800 cursor-pointer select-none"><i class="fa-solid fa-square-root-variable text-amber-600 mr-1"></i> Fórmulas usadas</summary>
           <div class="mt-2 space-y-1.5 font-mono leading-relaxed">
             <p>Q<sub>alim</sub> = Q<sub>p</sub> + Q<sub>rech</sub> · Recuperación = Q<sub>p</sub> / Q<sub>alim</sub> × 100</p>
+            <p>Factor de concentración = 1/(1 − %Rec/100)</p>
+            <p>%Sales rechazo = (Q<sub>rech</sub>×C<sub>rech</sub>)/(Q<sub>alim</sub>×C<sub>alim</sub>) × 100</p>
             <p>ΔP = P<sub>alim</sub> − P<sub>rech</sub></p>
             <p>TCF = e^[2640 × (1/298 − 1/(273 + T))]</p>
             <p>C<sub>fc</sub> = (C<sub>alim</sub> + C<sub>rech</sub>)/2 · si no hay C<sub>rech</sub>: C<sub>alim</sub> × ln(1/(1−R))/R</p>
@@ -3891,6 +3893,29 @@ function escapeHtml(str) {
       { id: "rec", title: "Recuperación y caudal de alimentación", f: "Q<sub>alim</sub> = Q<sub>p</sub> + Q<sub>rech</sub> · %Rec = Q<sub>p</sub>/Q<sub>alim</sub> × 100",
         inputs: [["qp", "Caudal permeado", "m³/h"], ["qc", "Caudal rechazo", "m³/h"]],
         run: v => { const qf = pos(v.qp + v.qc, "El caudal de alimentación"); return [["Caudal alimentación", fmt(qf), "m³/h"], ["Recuperación", fmt(v.qp / qf * 100, 1), "%"]]; } },
+      { id: "fc", title: "Factor de concentración", f: "FC = 1/(1 − %Rec/100) · o con caudales: FC = Q<sub>alim</sub>/Q<sub>rech</sub>",
+        note: "Pon la recuperación, o los dos caudales. Indica cuántas veces se concentran las sales en el rechazo.",
+        inputs: [["rec", "Recuperación", "%", true], ["qf", "Caudal alimentación", "m³/h", true], ["qc", "Caudal rechazo", "m³/h", true]],
+        run: v => {
+          let R;
+          if (v.rec != null) R = v.rec / 100;
+          else if (v.qf != null && v.qc != null) R = 1 - v.qc / pos(v.qf, "El caudal de alimentación");
+          else throw "Pon la recuperación, o los caudales de alimentación y rechazo.";
+          if (R < 0 || R >= 1) throw "La recuperación debe estar entre 0 y 100 %.";
+          return [["Recuperación", fmt(R * 100, 1), "%"], ["Factor de concentración", fmt(1 / (1 - R), 2), "veces"]]; } },
+      { id: "bal", title: "Balance de sales (% sales de rechazo)", f: "%Sales rech = (Q<sub>rech</sub> × C<sub>rech</sub>)/(Q<sub>alim</sub> × C<sub>alim</sub>) × 100 · Cierre = (Q<sub>p</sub>×C<sub>p</sub> + Q<sub>rech</sub>×C<sub>rech</sub>)/(Q<sub>alim</sub>×C<sub>alim</sub>) × 100",
+        note: "Sirve para comprobar si caudalímetros y conductividades cuadran. Lo normal: % sales de rechazo cerca de 97–99 % y cierre entre 95 y 105 %.",
+        inputs: [["qf", "Caudal alimentación", "m³/h"], ["cf", "Cond. alimentación", "µS/cm"], ["qc", "Caudal rechazo", "m³/h"], ["cc", "Cond. rechazo", "µS/cm"], ["qp", "Caudal permeado", "m³/h", true], ["cp", "Cond. permeado", "µS/cm", true]],
+        run: v => {
+          const sin = pos(v.qf, "El caudal de alimentación") * pos(v.cf, "La conductividad de alimentación");
+          const sr = v.qc * v.cc / sin * 100;
+          const out = [["% sales en el rechazo", fmt(sr, 1), "%", sr >= 95 && sr <= 101 ? "ok" : "bad"]];
+          if (v.qp != null) {
+            const fl = (v.qp + v.qc) / v.qf * 100;
+            out.push(["Cierre de caudales (Qp+Qrech)/Qalim", fmt(fl, 1), "%", Math.abs(fl - 100) <= 3 ? "ok" : "bad"]);
+            if (v.cp != null) { const cl = (v.qp * v.cp + v.qc * v.cc) / sin * 100; out.push(["Cierre de sales", fmt(cl, 1), "%", Math.abs(cl - 100) <= 5 ? "ok" : "bad"]); }
+          }
+          return out; } },
       { id: "dp", title: "Diferencial de presión (ΔP)", f: "ΔP = P<sub>alim</sub> − P<sub>rech</sub>",
         inputs: [["pf", "Presión alimentación", "bar"], ["pc", "Presión rechazo", "bar"]],
         run: v => [["ΔP", fmt(v.pf - v.pc), "bar"]] },
