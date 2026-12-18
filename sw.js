@@ -1,4 +1,4 @@
-const CACHE_NAME = "tqi-guide-v3";
+const CACHE_NAME = "tqi-guide-v4";
 const PRECACHE = ["./", "./manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
@@ -15,20 +15,19 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
+// Red primero: con internet siempre carga la versión más reciente;
+// sin internet usa la copia guardada.
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || networkFetch;
-    })
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.status === 200) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });

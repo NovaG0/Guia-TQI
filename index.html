@@ -342,6 +342,12 @@
       </div>
 
       <div class="p-3 sm:p-5 space-y-4">
+        <div class="flex gap-1 p-1 bg-slate-100 rounded-xl" role="tablist">
+          <button type="button" data-rotab="full" class="rotab flex-1 px-2 py-2 rounded-lg text-xs sm:text-sm font-bold bg-white text-slate-900 shadow-sm"><i class="fa-solid fa-table-list mr-1"></i> Evaluación completa</button>
+          <button type="button" data-rotab="single" class="rotab flex-1 px-2 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-500"><i class="fa-solid fa-square-root-variable mr-1"></i> Fórmulas individuales</button>
+        </div>
+
+        <div id="roFullPanel" class="space-y-4">
         <div class="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3 leading-relaxed">
           <p><strong>Ref.</strong> = línea base con el sistema limpio (arranque o último dato bueno). <strong>Antes</strong> = justo antes del CIP. <strong>Después</strong> = después del CIP, con el equipo estabilizado.</p>
           <p class="mt-1">Mínimo necesario: <strong>Ref.</strong> y <strong>Después</strong>. La columna <strong>Antes</strong> es opcional y sirve para ver cuánto recuperó el lavado.</p>
@@ -404,6 +410,13 @@
             <p class="mt-1 text-slate-500">Son criterios generales de la industria; prevalecen los del fabricante de la membrana o los acordados con el cliente.</p>
           </div>
         </details>
+        </div>
+
+        <!-- Fórmulas individuales -->
+        <div id="roSinglePanel" class="hidden space-y-2">
+          <p class="text-[11px] text-slate-500">Toca una fórmula, llena sus datos y el resultado sale al instante.</p>
+          <div id="roSingleList" class="space-y-2"></div>
+        </div>
       </div>
     </div>
   </section>
@@ -3864,8 +3877,137 @@ function escapeHtml(str) {
       $("roResults").classList.add("hidden");
     }
 
+    // ---------- Fórmulas individuales ----------
+    const SINGLE_KEY = "tqi_formulas_ro_single_v1";
+    const tcfOf = (t) => Math.exp(2640 * (1 / 298 - 1 / (273 + t)));
+    const cfcOf = (cf, cc, recPct) => {
+      if (cc != null) return (cf + cc) / 2;
+      if (recPct != null) { const R = recPct / 100; if (R <= 0 || R >= 1) throw "La recuperación debe estar entre 0 y 100 %."; return cf * Math.log(1 / (1 - R)) / R; }
+      return cf;
+    };
+    const pos = (v, name) => { if (v <= 0) throw `${name} debe ser mayor que 0.`; return v; };
+
+    const SINGLE = [
+      { id: "rec", title: "Recuperación y caudal de alimentación", f: "Q<sub>alim</sub> = Q<sub>p</sub> + Q<sub>rech</sub> · %Rec = Q<sub>p</sub>/Q<sub>alim</sub> × 100",
+        inputs: [["qp", "Caudal permeado", "m³/h"], ["qc", "Caudal rechazo", "m³/h"]],
+        run: v => { const qf = pos(v.qp + v.qc, "El caudal de alimentación"); return [["Caudal alimentación", fmt(qf), "m³/h"], ["Recuperación", fmt(v.qp / qf * 100, 1), "%"]]; } },
+      { id: "dp", title: "Diferencial de presión (ΔP)", f: "ΔP = P<sub>alim</sub> − P<sub>rech</sub>",
+        inputs: [["pf", "Presión alimentación", "bar"], ["pc", "Presión rechazo", "bar"]],
+        run: v => [["ΔP", fmt(v.pf - v.pc), "bar"]] },
+      { id: "tcf", title: "Factor de corrección por temperatura (TCF)", f: "TCF = e^[2640 × (1/298 − 1/(273 + T))]",
+        inputs: [["t", "Temperatura", "°C"]],
+        run: v => [["TCF", fmt(tcfOf(v.t), 3), ""]] },
+      { id: "osm", title: "Presión osmótica aproximada", f: "TDS ≈ 0,65 × Cond · π (bar) ≈ TDS × 0,000689",
+        inputs: [["c", "Conductividad", "µS/cm"]],
+        run: v => [["TDS aprox.", fmt(v.c * 0.65, 0), "mg/L"], ["Presión osmótica", fmt(v.c * PI_PER_US, 3), "bar"]] },
+      { id: "rej", title: "Rechazo y paso de sales", f: "C<sub>fc</sub> = (C<sub>alim</sub>+C<sub>rech</sub>)/2 · %SP = C<sub>perm</sub>/C<sub>fc</sub> × 100 · %R = 100 − %SP",
+        note: "Sin cond. de rechazo ni recuperación, usa solo la de alimentación (rechazo aparente).",
+        inputs: [["cf", "Cond. alimentación", "µS/cm"], ["cp", "Cond. permeado", "µS/cm"], ["cc", "Cond. rechazo", "µS/cm", true], ["rec", "Recuperación", "%", true]],
+        run: v => { const cfc = pos(cfcOf(v.cf, v.cc, v.rec), "La conductividad promedio"); const sp = v.cp / cfc * 100;
+          return [["Cond. promedio alim-rechazo", fmt(cfc, 0), "µS/cm"], ["Paso de sales", fmt(sp, 2), "%"], ["Rechazo de sales", fmt(100 - sp, 2), "%"]]; } },
+      { id: "ndp", title: "Presión neta de operación (NDP)", f: "NDP = P<sub>alim</sub> − ΔP/2 − P<sub>perm</sub> − (π<sub>fc</sub> − π<sub>perm</sub>)",
+        note: "Si no tienes cond. de rechazo, pon la recuperación.",
+        inputs: [["pf", "Presión alimentación", "bar"], ["pc", "Presión rechazo", "bar"], ["pp", "Presión permeado", "bar", true], ["cf", "Cond. alimentación", "µS/cm"], ["cp", "Cond. permeado", "µS/cm"], ["cc", "Cond. rechazo", "µS/cm", true], ["rec", "Recuperación", "%", true]],
+        run: v => { const dp = v.pf - v.pc; const cfc = cfcOf(v.cf, v.cc, v.rec); const dpi = (cfc - v.cp) * PI_PER_US;
+          const ndp = v.pf - dp / 2 - (v.pp || 0) - dpi;
+          return [["ΔP", fmt(dp), "bar"], ["π alim-rechazo − π permeado", fmt(dpi, 3), "bar"], ["NDP", fmt(ndp), "bar"]]; } },
+      { id: "qn", title: "Flujo de permeado normalizado", f: "Q<sub>n</sub> = Q<sub>p</sub> × (NDP<sub>ref</sub>/NDP<sub>act</sub>) × (TCF<sub>ref</sub>/TCF<sub>act</sub>)",
+        note: "La NDP sale de la fórmula de arriba. Si pones el caudal de referencia, te da el % recuperado.",
+        inputs: [["qp", "Caudal permeado actual", "m³/h"], ["ndpa", "NDP actual", "bar"], ["ndpr", "NDP referencia", "bar"], ["ta", "Temperatura actual", "°C"], ["tr", "Temperatura referencia", "°C"], ["qpr", "Caudal permeado referencia", "m³/h", true]],
+        run: v => { pos(v.ndpa, "La NDP actual"); pos(v.ndpr, "La NDP de referencia");
+          const qn = v.qp * (v.ndpr / v.ndpa) * (tcfOf(v.tr) / tcfOf(v.ta));
+          const out = [["TCF actual / ref.", fmt(tcfOf(v.ta), 3) + " / " + fmt(tcfOf(v.tr), 3), ""], ["Flujo normalizado", fmt(qn), "m³/h"]];
+          if (v.qpr != null) { const pc = qn / pos(v.qpr, "El caudal de referencia") * 100; out.push(["Flujo vs referencia", fmt(pc, 1), "%", pc >= 90 ? "ok" : "bad"]); }
+          return out; } },
+      { id: "spn", title: "Paso de sales normalizado", f: "%SP<sub>n</sub> = %SP<sub>act</sub> × (NDP<sub>act</sub>/NDP<sub>ref</sub>)",
+        inputs: [["sp", "Paso de sales actual", "%"], ["ndpa", "NDP actual", "bar"], ["ndpr", "NDP referencia", "bar"], ["spr", "Paso de sales referencia", "%", true]],
+        run: v => { const spn = v.sp * (v.ndpa / pos(v.ndpr, "La NDP de referencia"));
+          const out = [["Paso de sales normalizado", fmt(spn, 2), "%"], ["Rechazo normalizado", fmt(100 - spn, 2), "%"]];
+          if (v.spr != null) { const ch = (spn / pos(v.spr, "El paso de sales de referencia") - 1) * 100; out.push(["Cambio vs referencia", signed(ch), "", ch <= 10 ? "ok" : "bad"]); }
+          return out; } },
+      { id: "dpn", title: "ΔP normalizado", f: "ΔP<sub>n</sub> = ΔP × (Q<sub>prom,ref</sub>/Q<sub>prom,act</sub>)^1,5 · Q<sub>prom</sub> = (Q<sub>alim</sub> + Q<sub>rech</sub>)/2",
+        inputs: [["dp", "ΔP actual", "bar"], ["qfa", "Caudal alimentación actual", "m³/h"], ["qca", "Caudal rechazo actual", "m³/h"], ["qfr", "Caudal alimentación ref.", "m³/h"], ["qcr", "Caudal rechazo ref.", "m³/h"], ["dpr", "ΔP referencia", "bar", true]],
+        run: v => { const qa = pos((v.qfa + v.qca) / 2, "El caudal promedio actual"); const qr = pos((v.qfr + v.qcr) / 2, "El caudal promedio de referencia");
+          const dpn = v.dp * Math.pow(qr / qa, 1.5);
+          const out = [["ΔP normalizado", fmt(dpn), "bar"]];
+          if (v.dpr != null) { const ch = (dpn / pos(v.dpr, "El ΔP de referencia") - 1) * 100; out.push(["Cambio vs referencia", signed(ch), "", ch <= 15 ? "ok" : "bad"]); }
+          return out; } },
+      { id: "cip", title: "Recuperación lograda por el CIP", f: "(Q<sub>n,desp</sub> − Q<sub>n,antes</sub>)/(Q<sub>p,ref</sub> − Q<sub>n,antes</sub>) × 100",
+        inputs: [["qna", "Flujo normalizado antes", "m³/h"], ["qnd", "Flujo normalizado después", "m³/h"], ["qpr", "Caudal permeado referencia", "m³/h"]],
+        run: v => { const den = v.qpr - v.qna; if (den <= 0) throw "El flujo de antes ya es igual o mayor que la referencia.";
+          return [["Flujo perdido recuperado", fmt((v.qnd - v.qna) / den * 100, 0), "%"], ["Después vs referencia", fmt(v.qnd / v.qpr * 100, 1), "%"]]; } }
+    ];
+
+    function buildSingles() {
+      let saved = {}; try { saved = JSON.parse(load(SINGLE_KEY) || "{}"); } catch (e) {}
+      const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+      $("roSingleList").innerHTML = SINGLE.map(c => `
+        <details class="single-calc border border-slate-200 rounded-xl bg-white shadow-sm" data-calc="${c.id}">
+          <summary class="flex items-center justify-between gap-2 p-3 cursor-pointer select-none">
+            <span class="text-xs sm:text-sm font-bold text-slate-800">${c.title}</span>
+            <i class="fa-solid fa-chevron-down text-slate-400 text-xs"></i>
+          </summary>
+          <div class="px-3 pb-3 space-y-2.5">
+            <p class="text-[11px] font-mono text-slate-600 bg-slate-50 border border-slate-200 rounded-lg p-2 leading-relaxed">${c.f}</p>
+            ${c.note ? `<p class="text-[10px] text-slate-500">${c.note}</p>` : ""}
+            <div class="grid grid-cols-2 gap-2">
+              ${c.inputs.map(([k, label, unit, opt]) => `<label class="block min-w-0">
+                <span class="block text-[10px] font-medium text-slate-500 leading-tight mb-0.5">${label} <span class="text-slate-400">(${unit}${opt ? ", opcional" : ""})</span></span>
+                <input type="text" inputmode="decimal" autocomplete="off" data-sk="${k}" value="${saved[c.id + "-" + k] != null ? esc(saved[c.id + "-" + k]) : ""}"
+                  class="w-full text-sm p-1.5 rounded-lg border border-slate-300 focus:outline-none focus:border-emerald-500">
+              </label>`).join("")}
+            </div>
+            <div data-out class="rounded-lg bg-slate-900 text-white p-2.5 text-xs min-h-[2.25rem]"></div>
+          </div>
+        </details>`).join("");
+      document.querySelectorAll(".single-calc").forEach(el => runSingle(el, false));
+      $("roSingleList").addEventListener("input", e => {
+        const el = e.target.closest(".single-calc"); if (el) runSingle(el, true);
+      });
+    }
+
+    function runSingle(el, save) {
+      const c = SINGLE.find(x => x.id === el.dataset.calc);
+      const out = el.querySelector("[data-out]");
+      const v = {}; const missing = []; let bad = false;
+      el.querySelectorAll("[data-sk]").forEach(i => {
+        const def = c.inputs.find(x => x[0] === i.dataset.sk);
+        const n = num(i.value);
+        if (Number.isNaN(n)) bad = true;
+        if (n === null && !def[3]) missing.push(def[1]);
+        v[i.dataset.sk] = (n === null || Number.isNaN(n)) ? null : n;
+      });
+      if (save) {
+        let saved = {}; try { saved = JSON.parse(load(SINGLE_KEY) || "{}"); } catch (e) {}
+        el.querySelectorAll("[data-sk]").forEach(i => { const k = c.id + "-" + i.dataset.sk; if (i.value.trim()) saved[k] = i.value.trim(); else delete saved[k]; });
+        store(SINGLE_KEY, JSON.stringify(saved));
+      }
+      if (bad) { out.innerHTML = `<span class="text-rose-300">Hay un valor que no es número.</span>`; return; }
+      if (missing.length) { out.innerHTML = `<span class="text-slate-400">Falta: ${missing.join(", ")}</span>`; return; }
+      try {
+        const res = c.run(v);
+        out.innerHTML = res.map(([l, val, u, st]) => `<div class="flex items-baseline justify-between gap-2 py-0.5">
+          <span class="text-slate-300">${l}</span>
+          <span class="font-mono font-bold ${st === "ok" ? "text-emerald-300" : st === "bad" ? "text-rose-300" : "text-white"}">${val}${u ? " " + u : ""}${st === "ok" ? " ✓" : st === "bad" ? " ✗" : ""}</span></div>`).join("");
+      } catch (err) {
+        out.innerHTML = `<span class="text-rose-300">${typeof err === "string" ? err : "No se pudo calcular con esos datos."}</span>`;
+      }
+    }
+
+    function setRoTab(tab) {
+      $("roFullPanel").classList.toggle("hidden", tab !== "full");
+      $("roSinglePanel").classList.toggle("hidden", tab !== "single");
+      document.querySelectorAll(".rotab").forEach(b => {
+        const on = b.dataset.rotab === tab;
+        b.classList.toggle("bg-white", on); b.classList.toggle("text-slate-900", on); b.classList.toggle("shadow-sm", on);
+        b.classList.toggle("text-slate-500", !on);
+      });
+    }
+
     document.addEventListener("DOMContentLoaded", () => {
       buildInputs();
+      buildSingles();
+      document.querySelectorAll(".rotab").forEach(b => b.addEventListener("click", () => setRoTab(b.dataset.rotab)));
       $("btnModeToggle").addEventListener("click", () => setMode($("formulasView").classList.contains("hidden") ? "formulas" : "guide"));
       $("btnRoCalc").addEventListener("click", calc);
       $("btnRoClear").addEventListener("click", clearAll);
